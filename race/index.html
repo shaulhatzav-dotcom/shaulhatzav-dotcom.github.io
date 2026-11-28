@@ -57,6 +57,11 @@
   #toast{position:fixed;top:22%;left:50%;transform:translateX(-50%);font-size:clamp(24px,6vw,52px);font-weight:900;width:max-content;max-width:92vw;text-align:center;
          text-shadow:0 4px 0 #2b2140,0 0 18px rgba(0,0,0,.4);pointer-events:none;opacity:0;transition:opacity .25s}
   #toast.show{opacity:1;animation:pop .4s}
+  /* 29/11 the user: "the message sits behind other buttons when you tap something closed". The message was under the
+     menu and the result screens. Now it is always in front; over a screen full of buttons it gets its own dark plate. */
+  #toast{z-index:60}
+  #toast.box{top:38%;font-size:clamp(20px,4.2vw,34px);background:rgba(20,17,42,.94);border:3px solid #ffe14d;border-radius:22px;padding:12px 22px;
+             box-shadow:0 10px 30px rgba(0,0,0,.5);text-shadow:none;max-width:86vw}
   #count{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:min(32vw,40vh);font-weight:900;
          color:#ffe14d;text-shadow:0 10px 0 #2b2140;pointer-events:none}
   #count.go{color:#7cf06b}
@@ -1528,6 +1533,8 @@ let toastLock = 0;
 function toast(text, hold) {   // hold = seconds this toast stays and other toasts wait (the first-race steering hint)
   if (!hold && tGlobal < toastLock) return;
   const el = document.getElementById('toast'); el.textContent = text;
+  // over the menu or the result screen the message needs a plate; during the race it stays plain text in the sky
+  el.classList.toggle('box', ['menu', 'result', 'pause'].some(id => !document.getElementById(id).classList.contains('hidden')));
   el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); toastTimer = hold || 1.4;
   if (hold) toastLock = tGlobal + hold;
 }
