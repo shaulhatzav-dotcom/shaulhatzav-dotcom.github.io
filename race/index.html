@@ -730,15 +730,42 @@ function buildTrack(theme) {
     }
   }
 
+  // jump ramps (28/11): a pass with its own random numbers. Three coins hang in the air after each ramp; only a jumping
+  // kart reaches them.
+  const rr = rngFrom(theme.seed + 1000);
+  for (let m = 150 + Math.floor(rr() * 80); m < finishSeg - 70; m += 300 + Math.floor(rr() * 160)) {
+    // The ramp makes its own room (user 28/11: "הרבה פעמים לפני קפיצה ברמפה יש מכשול"; empty stretches of road
+    // exist only right after an obstacle, so looking for one put the ramp behind it):
+    // nothing at all from just before the ramp to the landing, and no obstacle in ANY lane for two seconds before it
+    // and until well after the landing (a kart that jumps with turbo lands about 31 segments on; review 28/11).
+    const at = m, cut = new Set();
+    for (let q = at - 60; q <= at + 45; q++) {
+      const near = q >= at - 12 && q <= at + 28;
+      segments[q].items = segments[q].items.filter(it => {
+        const out = near || it.type === 'obstacle';
+        if (out && it.type === 'star') totalStars--;
+        if (out && it.type === 'boost') cut.add(it.g);
+        return !out;
+      });
+    }
+    // a turbo pad that the ramp cut into goes away whole (no half pads on the road)
+    if (cut.size) for (let q = at - 18; q <= at + 34; q++) segments[q].items = segments[q].items.filter(it => !(it.type === 'boost' && cut.has(it.g)));
+    const l = Math.floor(rr() * 3);
+    segments[at].items.push({ type: 'ramp', x: LANES[l] });
+    for (let k = 1; k <= 3; k++) { segments[at + 2 + k * 4].items.push({ type: 'star', x: LANES[l], hi: true }); totalStars++; }
+  }
+
   // 28/11 night, the user: "some tracks are hard to win, there is not enough turbo". The random stream gave some tracks
   // only 4-6 pads with gaps of half a lap. Now there is a turbo pad at least every TURBO_GAP segments on every track
-  // (its own random numbers, so everything else stays where it was). The pad clears its lane and any obstacle next to it.
+  // (its own random numbers). The pad clears its lane and any obstacle next to it. It runs AFTER the ramps, which used
+  // to delete pads and bring the long gaps back (review 28/11), and it keeps away from the ramps and their landing.
   const TURBO_GAP = 330, br = rngFrom(theme.seed + 2000);
-  for (let i = 40, lastB = 40; i < finishSeg - 40; i++) {
+  const rampNear = i => { for (let q = i - 46; q <= i + 16; q++) if (segments[q].items.some(it => it.type === 'ramp')) return true; return false; };
+  for (let i = 60, lastB = 40; i < finishSeg - 40; i++) {
     if (segments[i].items.some(it => it.type === 'boost')) { lastB = i; continue; }
-    if (i - lastB < TURBO_GAP) continue;
+    if (i - lastB < TURBO_GAP || rampNear(i)) continue;
     const l = Math.floor(br() * 3);
-    for (let q = i - 10; q <= i + 8; q++) segments[q].items = segments[q].items.filter(it => {
+    for (let q = i - 10; q <= i + 14; q++) segments[q].items = segments[q].items.filter(it => {   // the pad is 4 segments long
       const out = it.type === 'obstacle' || Math.abs(it.x - LANES[l]) < 0.1;
       if (out && it.type === 'star') totalStars--;
       return !out;
@@ -747,28 +774,6 @@ function buildTrack(theme) {
     for (let k = 0; k < 4; k++) segments[i + k].items.push({ type: 'boost', x: LANES[l], g: group, k });
     lastB = i + 3; i += 3;
   }
-
-  // jump ramps (28/11): a second pass with its own random numbers, in stretches of road with nothing on them.
-  // Three coins hang in the air after each ramp; only a jumping kart reaches them.
-  const rr = rngFrom(theme.seed + 1000);
-  for (let m = 150 + Math.floor(rr() * 80); m < finishSeg - 70; m += 300 + Math.floor(rr() * 160)) {
-    // The ramp makes its own room (user 28/11: "הרבה פעמים לפני קפיצה ברמפה יש מכשול"; empty stretches of road
-    // exist only right after an obstacle, so looking for one put the ramp behind it):
-    // nothing at all from just before the ramp to the landing, and no obstacle in ANY lane for two seconds before it.
-    const at = m;
-    for (let q = at - 60; q <= at + 28; q++) {
-      const near = q >= at - 12;
-      segments[q].items = segments[q].items.filter(it => {
-        const out = near || it.type === 'obstacle';
-        if (out && it.type === 'star') totalStars--;
-        return !out;
-      });
-    }
-    const l = Math.floor(rr() * 3);
-    segments[at].items.push({ type: 'ramp', x: LANES[l] });
-    for (let k = 1; k <= 3; k++) { segments[at + 2 + k * 4].items.push({ type: 'star', x: LANES[l], hi: true }); totalStars++; }
-  }
-
   // five real opponents on a starting grid in front of the player. Each has its own pace; the fastest ones are
   // about as fast as the player, so winning needs turbo pads and dodging obstacles. Harder tracks = faster friends.
   // 28/11: the child picks who drives; the other five (Shaul too, if a friend drives) are the opponents.
@@ -1133,7 +1138,8 @@ function drawPlayer() {
     const dw = 138, dh = dw * im.height / im.width;
     hctx.drawImage(im, -dw / 2, -dh, dw, dh);
     // 28/11 night, the user: "the wheels stopped spinning". They spun only under Shaul; now every kart has its tyre boxes.
-    drawFrontTreads(hctx, im, dw, dh); drawSpinningTreads(hctx, dw, dh);
+    try { drawFrontTreads(hctx, im, dw, dh); } catch (e) {}   // reading the picture's pixels can be refused (file://); the race must go on
+    drawSpinningTreads(hctx, dw, dh);
   } else if (driver === 'shaul') drawShaulKart(hctx, tGlobal, moving);
   else { const c = SPR[driver], dw = 112, dh = dw * c.height / c.width; hctx.drawImage(c, -dw / 2, -dh, dw, dh); }
   if (boostT > 0 && state !== 'demo') drawBooster(hctx);
@@ -1616,7 +1622,7 @@ function updateFriends(dt) {
     if (f.boostT > 0) { f.boostT -= dt; target *= 1.3; }
     if (f.jumpT > 0) f.jumpT -= dt;
     if (f.spinT > 0) f.spinT -= dt;
-    if (f.z > finishZ + PLAYERZ + 1800) target = 0;          // parked after the finish line
+    if (state !== 'demo' && f.z > finishZ + PLAYERZ + 1800) target = 0;   // parked after the finish line (not in the menu demo, which runs on and on)
     f.speed += (target - f.speed) * Math.min(1, dt * (f.speed < target ? 1.6 : 3));
     f.z += f.speed * dt;
     if (state === 'demo') continue;
@@ -1754,7 +1760,7 @@ function showResult() {
   const newDrv = easyNow() ? [] : DRIVERS.filter(d => d.need > cupsBefore && d.need <= cupsN()), nextDrv = easyNow() ? null : DRIVERS.find(d => !drvOpen(d));
   if (newDrv.length) count('race-driver-open-' + newDrv[0].kind);
   document.getElementById('resUnlock').textContent = newDrv.length
-    ? '🎉 נהג חדש נפתח: ' + newDrv.map(d => d.emo + ' ' + d.name).join(', ') + '!' + (justUnlocked.length ? '  ·  מסלול חדש: ' + justUnlocked.map(t => t.emo + ' ' + t.name).join(', ') + '!' : '')
+    ? (newDrv.every(d => d.fem) ? '🎉 נהגת חדשה נפתחה: ' : '🎉 נהג חדש נפתח: ') + newDrv.map(d => d.emo + ' ' + d.name).join(', ') + '!' + (justUnlocked.length ? '  ·  מסלול חדש: ' + justUnlocked.map(t => t.emo + ' ' + t.name).join(', ') + '!' : '')
     : justUnlocked.length
     ? '🎉 נפתח מסלול חדש: ' + justUnlocked.map(t => t.emo + ' ' + t.name).join(', ') + '!'
     : newTrophy && nextDrv ? '🔒 עוד ' + (nextDrv.need - cupsN() === 1 ? 'גביע אחד' : (nextDrv.need - cupsN()) + ' גביעים') + ' ונפתח ' + nextDrv.emo + ' ' + nextDrv.name
@@ -1801,6 +1807,7 @@ function lockedDriver(d, b) {
   toast('🔒 ' + d.name + (miss === 1 ? ': צריך עוד גביע אחד 🏆' : ': צריך עוד ' + miss + ' גביעים 🏆'));
 }
 function setDriver(k) {
+  if (k === driver) return;   // on 'easy' the only open button is Shaul: tapping it must not overwrite the saved friend
   initAudio(); sfx('lane');
   driver = k; localStorage.setItem('shaulRace.driver', k);
   buildDrivers(); markMenuSel();
