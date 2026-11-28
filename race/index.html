@@ -98,6 +98,12 @@
   #modes{align-items:center}
   .mode{background:#fff;box-shadow:0 5px 0 #b9b4d6;padding:6px 18px;font-size:clamp(17px,2.6vw,22px);opacity:.8}
   .mode.on{background:#ffe14d;box-shadow:0 0 0 4px #fff,0 5px 0 #c9a300;opacity:1}
+  /* 29/11: share + challenge */
+  #resChal{font-size:clamp(20px,3.6vw,30px);font-weight:900;color:#8fd6ff;text-shadow:0 3px 0 #14324a}
+  .btn.share{background:#6be675;box-shadow:0 5px 0 #2f8f3a}
+  #chal{pointer-events:auto;background:rgba(20,17,42,.78);border:3px solid #ffe14d;border-radius:22px;padding:8px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;
+        font-weight:900;font-size:clamp(16px,2.8vw,24px);max-width:min(92vw,720px)}
+  #chal .x{cursor:pointer;background:none;border:0;color:#fff;font-size:22px;padding:0 4px}
   #resUnlock{font-size:clamp(20px,3.6vw,30px);font-weight:900;color:#6be675;text-shadow:0 3px 0 #1d3b22}
   /* the big start button (28/11) */
   #goBtn{font-size:clamp(30px,6.5vw,52px);padding:12px 46px;border-radius:999px;box-shadow:0 7px 0 #c9a300,0 0 0 5px #fff;animation:goPulse 1.6s ease-in-out infinite}
@@ -194,6 +200,8 @@
   <div class="title"><img src="shaul.png" alt="שאול הצב"><h1>המרוץ של שאול</h1></div>
   <!-- 28/11: of 13 visitors only 5 started a race. The first screen now leads with ONE big button (no reading needed);
        the long how-to text became one short line, and the trophy shelf moved under the tracks. -->
+  <!-- 29/11: someone opened a "beat me" link (?t=<track>&c=<coins>) -->
+  <div id="chal" class="hidden"><span id="chalTxt"></span><button class="btn" id="chalBtn">🏁 לאתגר!</button><button class="x" id="chalX" title="סגירה">✕</button></div>
   <button class="btn" id="goBtn">▶ יוצאים!</button>
   <div class="sub" id="howTo">👆 נוגעים בצד ימין או שמאל של המסך ועוברים נתיב (במחשב: החצים ⬅️ ➡️)</div>
   <!-- 28/11: who drives? Shaul or one of the friends -->
@@ -225,10 +233,12 @@
   <div id="resStars"></div>
   <div id="resTrophy"></div>
   <div id="resUnlock"></div>
+  <div id="resChal"></div>
   <div class="sub" id="resTip"></div>
   <div class="row">
     <button class="btn" id="againBtn">🔁 עוד פעם</button>
     <button class="btn" id="toMenu2">🗺️ מסלול אחר</button>
+    <button class="btn share" id="shareBtn">📤 שלחו אתגר לחברים</button>
     <a class="btn yt" href="https://www.youtube.com/channel/UC1-MnNsGyyjfJZPgiCrN3sg" target="_blank" rel="noopener">📺 עוד שאול ביוטיוב</a>
   </div>
 </div>
@@ -1680,7 +1690,71 @@ function updateHud() {
 
 // ---------- flow ----------
 function show(id, on) { document.getElementById(id).classList.toggle('hidden', !on); }
+
+// ---------- share + challenge (29/11, the user: "give a reason to share, inside the game") ----------
+// The result screen has a "send a challenge" button: a picture card + a link ?t=<track>&c=<coins>. Whoever opens the
+// link sees "a friend collected N coins on <track>, can you beat it?" and plays that track (even if it is still closed
+// for them: one free ride). The first share of the day gives a small coin gift.
+const SITE = 'https://shaulhatzav.co.il/race/', SHARE_GIFT = 30;
+let challenge = null, pendingChal = null, chalRace = null, cardBlob = null;
+(function () {
+  const q = new URLSearchParams(location.search), ti = TRACKS.findIndex(t => t.id === q.get('t')), c = Math.floor(+q.get('c'));
+  if (ti >= 0 && c > 0 && c < 1000) { challenge = { t: ti, c }; count('race-challenge-open'); }
+})();
+function showChallenge() {
+  show('chal', !!challenge);
+  if (challenge) document.getElementById('chalTxt').textContent = '🏁 אתגר מחבר: ' + challenge.c + ' מטבעות 🪙 במסלול ' + TRACKS[challenge.t].emo + ' ' + TRACKS[challenge.t].name + '. תנצחו?';
+}
+function shareText() {
+  return (starN ? 'אספתי ' + starN + ' מטבעות במסלול ' + T.name + ' ' + T.emo + ' במרוץ של שאול הצב 🐢🏁 נראה אתכם מנצחים!' : 'בואו לשחק במרוץ של שאול הצב 🐢🏁 משחק חינמי לילדים, בלי פרסומות');
+}
+const shareUrl = () => SITE + (starN ? '?t=' + T.id + '&c=' + starN : '');
+// the picture card is drawn when the result shows, so the tap on the button can share at once (browsers ask for that)
+function makeCard() {
+  cardBlob = null;
+  const S = 1080, c = document.createElement('canvas'); c.width = c.height = S;
+  const g = c.getContext('2d'), kind = driver, t = T, coins = starN, pl = place;
+  const load = src => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+  Promise.all([load('covers/' + t.id + '.jpg'), load(kind === 'shaul' ? 'shaul.png' : 'faces/' + kind + '.jpg')]).then(([bg, face]) => {
+    g.fillStyle = '#1b1b2f'; g.fillRect(0, 0, S, S);
+    if (bg) { const k = Math.max(S / bg.width, S / bg.height); g.drawImage(bg, (S - bg.width * k) / 2, (S - bg.height * k) / 2, bg.width * k, bg.height * k); }
+    const sh = g.createLinearGradient(0, 0, 0, S); sh.addColorStop(0, 'rgba(11,21,48,.82)'); sh.addColorStop(0.45, 'rgba(11,21,48,.35)'); sh.addColorStop(1, 'rgba(11,21,48,.92)');
+    g.fillStyle = sh; g.fillRect(0, 0, S, S);
+    const F = getComputedStyle(document.body).fontFamily;
+    const text = (str, y, px, col) => { g.font = '900 ' + px + 'px ' + F; g.textAlign = 'center'; g.direction = 'rtl'; g.lineJoin = 'round';
+      g.lineWidth = px * 0.16; g.strokeStyle = '#141a2e'; g.strokeText(str, S / 2, y); g.fillStyle = col; g.fillText(str, S / 2, y); };
+    text('המרוץ של שאול', 130, 104, '#ffd84d');
+    if (face) { g.save(); g.beginPath(); g.arc(S / 2, 400, 170, 0, Math.PI * 2); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.clip();
+      const k = Math.max(340 / face.width, 340 / face.height); g.drawImage(face, S / 2 - face.width * k / 2, 400 - face.height * k / 2, face.width * k, face.height * k); g.restore();
+      g.beginPath(); g.arc(S / 2, 400, 170, 0, Math.PI * 2); g.lineWidth = 14; g.strokeStyle = '#ffd84d'; g.stroke(); }
+    g.font = '150px ' + F; g.textAlign = 'center'; g.fillText(MEDAL[pl] || '🏁', S / 2 + 190, 560);
+    text(pl === 1 ? 'מקום ראשון!' : 'סיימתי את המרוץ!', 700, 96, '#ffffff');
+    text('🪙 ' + coins + ' מטבעות · ' + t.emo + ' ' + t.name, 810, 62, '#ffd84d');
+    text('תנצחו אותי?', 930, 84, '#6be675');
+    g.direction = 'ltr'; text('shaulhatzav.co.il', 1020, 58, '#ffffff');
+    try { c.toBlob(b => { cardBlob = b; }, 'image/jpeg', 0.9); } catch (e) {}
+  });
+}
+function shareGift() {
+  const day = new Date().toISOString().slice(0, 10);
+  if (localStorage.getItem('shaulRace.shareDay') === day) return;
+  localStorage.setItem('shaulRace.shareDay', day);
+  localStorage.setItem('shaulRace.coins', coinsTotal() + SHARE_GIFT);
+  toast('🎁 ' + SHARE_GIFT + ' מטבעות מתנה על השיתוף!'); sfx('star');
+}
+function doShare() {
+  count('race-share');
+  const text = shareText(), url = shareUrl();
+  const file = cardBlob && window.File ? new File([cardBlob], 'shaul-race.jpg', { type: 'image/jpeg' }) : null;
+  const done = () => shareGift(), no = () => {};
+  if (file && navigator.canShare && navigator.canShare({ files: [file] })) return navigator.share({ files: [file], text: text + ' ' + url }).then(done, no);
+  if (navigator.share) return navigator.share({ text, url }).then(done, no);
+  window.open('https://wa.me/?text=' + encodeURIComponent(text + ' ' + url), '_blank', 'noopener'); done();
+}
+function startChallenge() { count('race-challenge-play'); pendingChal = challenge; startRace(challenge.t); }
+
 function startRace(idx) {
+  chalRace = pendingChal; pendingChal = null;
   initAudio(); musicStop();
   count('race-play'); count('race-play-' + TRACKS[idx].id); count('race-mode-' + mode); count('race-driver-' + driver);
   document.querySelector('#prog .me').textContent = me().emo;
@@ -1766,6 +1840,13 @@ function showResult() {
     : newTrophy && nextDrv ? '🔒 עוד ' + (nextDrv.need - cupsN() === 1 ? 'גביע אחד' : (nextDrv.need - cupsN()) + ' גביעים') + ' ונפתח ' + nextDrv.emo + ' ' + nextDrv.name
     : next ? '🔒 עוד ' + (next.cost - coinsTotal()) + ' מטבעות ונפתח ' + next.emo + ' ' + next.name : '';
   if (justUnlocked.length || newDrv.length) { sfx('fanfare'); confetti(40); }
+  // 29/11: the race was a friend's challenge -> who collected more coins
+  document.getElementById('resChal').textContent = !chalRace ? ''
+    : starN > chalRace.c ? '🎉 ניצחתם את האתגר! ' + starN + ' מטבעות מול ' + chalRace.c
+    : starN === chalRace.c ? '🤝 תיקו באתגר! ' + starN + ' מטבעות. עוד פעם?'
+    : '🏁 כמעט! חסרו ' + (chalRace.c - starN) + ' מטבעות כדי לנצח את האתגר';
+  if (chalRace) { count(starN > chalRace.c ? 'race-challenge-win' : 'race-challenge-lose'); if (starN > chalRace.c) { challenge = null; history.replaceState(null, '', location.pathname); } }
+  makeCard();
   show('result', true); show('hud', false); show('arL', false); show('arR', false);
 }
 function toMenu() {
@@ -1846,6 +1927,7 @@ function buildMenu() {
   document.getElementById('goBtn').textContent = '▶ יוצאים! ' + TRACKS[goIdx].emo;
   buildDrivers();
   buildShelf();
+  showChallenge();
   setMode(mode);
   const portrait = innerHeight > innerWidth && matchMedia('(pointer:coarse)').matches;
   show('rotate', portrait);
@@ -1935,7 +2017,10 @@ document.getElementById('pauseBtn').addEventListener('click', pauseGame);
 document.getElementById('resumeBtn').addEventListener('click', resumeGame);
 document.getElementById('toMenu1').addEventListener('click', toMenu);
 document.getElementById('toMenu2').addEventListener('click', toMenu);
-document.getElementById('againBtn').addEventListener('click', () => startRace(currentIdx));
+document.getElementById('againBtn').addEventListener('click', () => { pendingChal = chalRace; startRace(currentIdx); });
+document.getElementById('shareBtn').addEventListener('click', doShare);
+document.getElementById('chalBtn').addEventListener('click', startChallenge);
+document.getElementById('chalX').addEventListener('click', () => { challenge = null; history.replaceState(null, '', location.pathname); showChallenge(); });
 let goIdx = 0, steerHint = false;
 document.getElementById('goBtn').addEventListener('click', () => { initAudio(); count('race-go-btn'); startRace(goIdx); });
 const muteBtn = document.getElementById('muteBtn');
