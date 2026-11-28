@@ -1124,7 +1124,8 @@ function drawPlayer() {
     // 3D kart image (karts/<driver>.png): about 120 units wide, bottom on the road
     const dw = 138, dh = dw * im.height / im.width;
     hctx.drawImage(im, -dw / 2, -dh, dw, dh);
-    if (driver === 'shaul') { drawFrontTreads(hctx, im, dw, dh); drawSpinningTreads(hctx, dw, dh); }   // tyre boxes are measured on shaul.png only
+    // 28/11 night, the user: "the wheels stopped spinning". They spun only under Shaul; now every kart has its tyre boxes.
+    drawFrontTreads(hctx, im, dw, dh); drawSpinningTreads(hctx, dw, dh);
   } else if (driver === 'shaul') drawShaulKart(hctx, tGlobal, moving);
   else { const c = SPR[driver], dw = 112, dh = dw * c.height / c.width; hctx.drawImage(c, -dw / 2, -dh, dw, dh); }
   if (boostT > 0 && state !== 'demo') drawBooster(hctx);
@@ -1166,9 +1167,13 @@ function boostTrail() {
 // distance driven, so they spin fast at full speed, slowly after a bump and stop at the finish.
 // The whole tyre is redrawn (opaque) over the picture, so the static tread in the picture never shows.
 const TYRES = [[0.003, 0.686, 0.214, 0.308, 1], [0.786, 0.683, 0.207, 0.311, -1]];   // x, y, w, h, light side
+// The friends' karts are the same model; only the top of the rear tyres sits a little differently in each picture
+// (measured by art-options/measure_tyres.py, as the difference from shaul.png). The bottom is the same in all.
+const TYRE_DY = { shaul: [0, 0], fox: [0.011, -0.022], bunny: [0.045, 0.014], cat: [0.003, -0.027], squirrel: [-0.011, -0.019], grandma: [0.003, 0.006] };
 function drawSpinningTreads(g, dw, dh) {
-  const phase = (position * 0.004) % 1;
-  for (const [fx, fy, fw, fh, side] of TYRES) {
+  const phase = (position * 0.004) % 1, dy = TYRE_DY[driver] || [0, 0];
+  for (let ti = 0; ti < TYRES.length; ti++) {
+    const [fx, fy0, fw, fh0, side] = TYRES[ti], fy = fy0 + dy[ti], fh = fh0 - dy[ti];
     const x = -dw / 2 + fx * dw, y = -dh + fy * dh, w = fw * dw, h = fh * dh, r = w * 0.32;
     const tyre = () => {
       g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
@@ -1203,6 +1208,7 @@ function drawSpinningTreads(g, dw, dh) {
 // x0, y0, x1, y1 fractions + darkness limit (the right tyre is in the light, so it is a lighter grey)
 const FRONT_BOXES = [[0.14, 0.545, 0.30, 0.695, 95], [0.74, 0.545, 0.87, 0.695, 135]];
 let frontMask = null, frontTmp = null;
+const frontMasks = {};   // one mask per kart picture
 function buildFrontMask(im) {
   const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
   const g = c.getContext('2d'); g.drawImage(im, 0, 0);
@@ -1219,7 +1225,8 @@ function buildFrontMask(im) {
   frontTmp = document.createElement('canvas'); frontTmp.width = im.width; frontTmp.height = im.height;
 }
 function drawFrontTreads(g, im, dw, dh) {
-  if (!frontMask) buildFrontMask(im);
+  if (!frontMasks[driver]) { buildFrontMask(im); frontMasks[driver] = [frontMask, frontTmp]; }
+  [frontMask, frontTmp] = frontMasks[driver];
   const t = frontTmp.getContext('2d'), W2 = frontTmp.width, H2 = frontTmp.height;
   t.globalCompositeOperation = 'source-over'; t.clearRect(0, 0, W2, H2);
   t.fillStyle = '#1d1d24'; t.fillRect(0, 0, W2, H2);
