@@ -229,7 +229,7 @@
   <!-- 28/11: who drives? Shaul or one of the friends -->
   <div class="row" id="drivers"><div class="lbl">מי נוהג?</div><div class="row" id="drvRow"></div></div>
   <!-- 29/11: which car? Shaul's special cars open for children who share the game -->
-  <div class="row hidden" id="cars"><div class="lbl">איזו מכונית?</div><div class="row" id="carRow"></div></div>
+  <div class="row" id="cars"><div class="lbl">איזו מכונית?</div><div class="row" id="carRow"></div></div>
   <div class="row" id="modes">
     <div class="pill" id="wallet">🪙 <span id="walletN">0</span> מטבעות</div>
     <div class="row" style="gap:10px"><!-- the two buttons stay together when a phone wraps the row -->
@@ -948,14 +948,16 @@ const me = () => DRIVERS.find(d => d.kind === driver);
 // 29/11 the user: "new cars that open for whoever shares". Shaul's kart can be swapped for a special car;
 // each one opens after a number of shares (one share counts per day, see shareGift).
 // Round 2 (same day, the user: "cars that really look different"): a racing car (first a banana, which the user did not like), a dinosaur, a flying saucer and a pirate ship.
-const CARS = [['kart', 'הקארט הצהוב', '🟡', 0], ['f1', 'מכונית המרוץ', '🏎️', 1], ['dino', 'הדינוזאור', '🦖', 3], ['ufo', 'הצלחת המעופפת', '🛸', 5], ['pirate', 'ספינת הפיראטים', '🏴‍☠️', 8]]
+const CARS = [['kart', 'הקארט הרגיל', '🟡', 0], ['f1', 'מכונית המרוץ', '🏎️', 1], ['dino', 'הדינוזאור', '🦖', 3], ['ufo', 'הצלחת המעופפת', '🛸', 5], ['pirate', 'ספינת הפיראטים', '🏴‍☠️', 8]]
   .map(([id, name, emo, need]) => ({ id, name, emo, need }));
 const sharesN = () => +(localStorage.getItem('shaulRace.shares') || 0);
 const carOpen = c => sharesN() >= c.need;
 let car = localStorage.getItem('shaulRace.car');
 if (!CARS.some(c => c.id === car && carOpen(c))) car = 'kart';
-// which picture the player's kart uses: a special car only when Shaul drives
-const playerKart = () => driver === 'shaul' && car !== 'kart' ? 'car-' + car : driver;
+// which picture the player's kart uses. 29/11 evening, the user: "the same cars for the other participants, each car with
+// its own animal": karts/car-<car>.png is Shaul's, karts/car-<car>-<driver>.png the friends' (art-options/gen_cars_friends.py).
+const carPic = (c, d = driver) => 'car-' + c + (d === 'shaul' ? '' : '-' + d);
+const playerKart = () => car !== 'kart' ? carPic(car) : driver;
 // The special cars' pictures are cut so that the rear tyres are as far apart as on shaul.png (304 px) and stand on the
 // bottom edge (art-options/cut_car.py). x = where the left tyre starts in the picture, in px.
 const CAR_TYRE_X = { 'car-f1': 2,   // (the banana car was here first; the user did not like it)
@@ -1185,11 +1187,12 @@ function drawPlayer() {
   const im = KART_IMG[playerKart()] || KART_IMG[driver];
   if (im) {
     // 3D kart image (karts/<driver>.png): about 120 units wide, bottom on the road
-    const pk = playerKart(), special = pk in CAR_TYRE_X && im === KART_IMG[pk];
+    // the friends' pictures of a car are cut the same way as Shaul's, so its tyres are at the same x (checked 29/11: cut_car.py printed the same places)
+    const pk = playerKart(), tyreX = CAR_TYRE_X['car-' + car], special = car !== 'kart' && tyreX != null && im === KART_IMG[pk];
     const dw = 138 * (special ? im.width / 308 : 1), dh = dw * im.height / im.width;   // a wider car is drawn wider, its tyres stay the same size
     hctx.drawImage(im, -dw / 2, -dh, dw, dh);
     if (special) {   // rear tyres only, at this car's own places
-      const tw = 66 / im.width, th = 111 / im.height, ty = 1 - 2 / im.height - th, lx = CAR_TYRE_X[pk] / im.width;
+      const tw = 66 / im.width, th = 111 / im.height, ty = 1 - 2 / im.height - th, lx = tyreX / im.width;
       drawSpinningTreads(hctx, dw, dh, pk, position, -dw / 2, -dh, [[lx, ty, tw, th, 1], [lx + (304 - 66) / im.width, ty, tw, th, -1]]);
     } else {
     // 28/11 night, the user: "the wheels stopped spinning". They spun only under Shaul; now every kart has its tyre boxes.
@@ -1338,11 +1341,17 @@ for (const t of TRACKS.map(t => t.id)) {
 }
 // 3D kart images (chosen style A). Until they load, the drawn karts are used.
 const KART_IMG = {};
-for (const n of ['shaul', 'fox', 'bunny', 'squirrel', 'cat', 'grandma', 'car-f1', 'car-dino', 'car-ufo', 'car-pirate']) {
+const kartAsked = {};
+function loadKart(n) {
+  if (kartAsked[n]) return; kartAsked[n] = 1;
   const im = new Image();
   im.onload = () => { KART_IMG[n] = im; if (!n.startsWith('car-')) SPR[n] = im; };
   im.src = 'karts/' + n + '.png';
 }
+['shaul', 'fox', 'bunny', 'squirrel', 'cat', 'grandma'].forEach(loadKart);
+// the special cars (24 pictures) load only when one is chosen, not all at the start
+function loadCar() { if (car !== 'kart') loadKart(playerKart()); }
+loadCar();
 // Shaul from behind, looking at the road: teal head with turtle spots, glasses temples,
 // red scarf flapping in the wind, leather backpack, yellow kart. Units: about 100 wide, 140 tall.
 function drawShaulKart(g, t, moving) {
@@ -1791,7 +1800,7 @@ function shareGift() {
   const before = sharesN(); localStorage.setItem('shaulRace.shares', before + 1);
   const got = CARS.find(c => c.need > before && c.need <= before + 1);
   if (got) { car = got.id; localStorage.setItem('shaulRace.car', got.id); count('race-car-open-' + got.id); sfx('fanfare'); confetti(40);
-    toast('🎉 נפתחה מכונית חדשה לשאול: ' + got.emo + ' ' + got.name + '!', 3); }
+    loadCar(); toast('🎉 נפתחה מכונית חדשה: ' + got.emo + ' ' + got.name + '!', 3); }
   else if (firstToday) { toast('🎁 ' + SHARE_GIFT + ' מטבעות מתנה על השיתוף!'); sfx('star'); }
   else { toast('📤 תודה ששיתפתם!'); sfx('star'); }
   document.getElementById('resShare').textContent = nextCarLine();
@@ -1941,14 +1950,14 @@ function lockedDriver(d, b) {
   if (easyNow()) return toast(miss > 0 ? '🎁 ' + d.name + ': רק במצב רגיל 🏁, עם ' + d.need + ' גביעים 🏆' : '🎁 ' + d.name + ': רק במצב רגיל 🏁');
   toast('🎁 ' + d.name + (miss === 1 ? ': צריך עוד גביע אחד 🏆' : ': צריך עוד ' + miss + ' גביעים 🏆'));
 }
-// 29/11: the row of Shaul's cars (only when Shaul drives). A closed car shows how many shares it needs.
+// 29/11: the row of special cars, for whoever drives. A closed car shows how many shares it needs.
 function buildCars() {
-  show('cars', driver === 'shaul');
+  loadCar();
   const box = document.getElementById('carRow'); box.innerHTML = '';
   CARS.forEach(c => {
     const open = carOpen(c);
     const b = document.createElement('button'); b.className = 'drv car' + (c.id === car ? ' on' : '') + (open ? '' : ' lk'); b.title = c.name;
-    b.style.backgroundImage = 'url(karts/' + (c.id === 'kart' ? 'shaul' : 'car-' + c.id) + '.png)';
+    b.style.backgroundImage = 'url(karts/' + (c.id === 'kart' ? driver : carPic(c.id)) + '.png)';
     if (!open) b.innerHTML = '<span style="--p:' + Math.round(100 * sharesN() / c.need) + '%">📤 ' + sharesN() + '/' + c.need + '</span>';
     b.addEventListener('click', () => {
       if (open) return setCar(c.id);
@@ -1969,7 +1978,7 @@ function setCar(id) {
 function nextCarLine() {
   const c = CARS.find(x => !carOpen(x)); if (!c) return '';
   const miss = c.need - sharesN();
-  return '📤 ' + (miss === 1 ? 'עוד שיתוף אחד' : 'עוד ' + miss + ' שיתופים') + ' ונפתח לשאול: ' + c.emo + ' ' + c.name + '!';
+  return '📤 ' + (miss === 1 ? 'עוד שיתוף אחד' : 'עוד ' + miss + ' שיתופים') + ' ונפתחת מכונית חדשה: ' + c.emo + ' ' + c.name + '!';
 }
 function setDriver(k) {
   if (k === driver) return;   // on 'easy' the only open button is Shaul: tapping it must not overwrite the saved friend
