@@ -200,6 +200,16 @@
   @media (max-height:460px) and (min-width:640px){
     #tracks{grid-template-columns:repeat(4,minmax(90px,118px))}
   }
+  /* 29/11: phone held upright. The steering arrows are smaller, fainter and nearer the corners, so they stop sitting on the kart;
+     the trophy shelf becomes two rows of six with full-size trophies (twelve in one row came out tiny). */
+  @media (orientation:portrait) and (max-width:520px){
+    .arrow{width:54px;height:54px;bottom:10px;font-size:26px;border-width:3px;background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.55)}
+    #arL{left:8px} #arR{right:8px}
+    .arrow.on{background:rgba(255,225,77,.5)}
+    #slots{flex-wrap:wrap;justify-content:center;max-width:312px;gap:8px 4px;border-bottom:0;box-shadow:none;padding:0}
+    .slot{width:48px;border-bottom:7px solid #b4733a;box-shadow:0 4px 0 #6e4220;border-radius:3px}
+    .slot .m{font-size:30px} .slot .t{font-size:13px}
+  }
   .homeLink{align-self:flex-start;flex:none;background:#fff;color:#22264a;font-weight:900;text-decoration:none;
             border:3px solid #22264a;border-radius:999px;padding:5px 14px;box-shadow:3px 4px 0 #22264a;font-size:15px}
   .topLinks{align-self:stretch;flex:none;display:flex;justify-content:space-between;gap:10px}
@@ -292,6 +302,9 @@ const LANES = [-0.6, 0, 0.6];
 const cvs = document.getElementById('game');
 const ctx = cvs.getContext('2d');
 let W = 320, H = 200, PX = 1;   // PX = how many canvas pixels one "retro pixel" is (H / 200)
+// 29/11: where the horizon sits on the canvas. Half-way down on a wide screen; on a phone held upright it moves up
+// (see resize), so the road fills most of the screen instead of half of it being sky.
+let HZ = 100;
 
 // ---------- helpers ----------
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -943,7 +956,7 @@ function findSeg(z) {
 let layers = [];
 function makeLayers() {
   layers = [];
-  const LW = W * 2, hz = Math.round(H / 2);
+  const LW = W * 2, hz = HZ;
   const mk = () => { const c = document.createElement('canvas'); c.width = LW; c.height = H; return c; };
 
   // 3D panorama: scaled so its horizon sits on the road's horizon, then picture + mirrored picture
@@ -1098,7 +1111,7 @@ function project(p, cx, cy, cz) {
   p.camera.x = -cx; p.camera.y = (p.world.y || 0) - cy; p.camera.z = (p.world.z || 0) - cz;
   p.screen.scale = DEPTH / p.camera.z;
   p.screen.x = Math.round(W / 2 + p.screen.scale * p.camera.x * W / 2);
-  p.screen.y = Math.round(H / 2 - p.screen.scale * p.camera.y * H / 2);
+  p.screen.y = Math.round(HZ - p.screen.scale * p.camera.y * (H - HZ));   // the road under the camera still lands on the bottom edge
   p.screen.w = Math.round(p.screen.scale * ROAD * W / 2);
 }
 function poly(x1, y1, x2, y2, x3, y3, x4, y4, color) {
@@ -1182,7 +1195,7 @@ function render() {
   const base = findSeg(position), baseP = (position % SEG) / SEG;
   const pz = position + PLAYERZ, pSeg = findSeg(pz), pP = (pz % SEG) / SEG;
   const playerY = lerp(pSeg.p1.world.y, pSeg.p2.world.y, pP);
-  const hz = Math.round(H / 2);
+  const hz = HZ;
 
   // background
   for (const l of layers) {
@@ -2306,6 +2319,7 @@ function resize() {
   if (W > 1700) { W = 1700; H = Math.round(W / a); }
   if (W < 440) { W = 440; H = Math.round(W / a); }
   PX = H / 200;
+  HZ = Math.round(H * (a < 0.8 ? 0.36 : 0.5));   // upright phone: horizon at about a third of the way down
   cvs.width = W; cvs.height = H; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
   sizeHero();
   if (T) makeLayers();
