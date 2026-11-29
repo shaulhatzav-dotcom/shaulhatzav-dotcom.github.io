@@ -936,8 +936,8 @@ if (!DRIVERS.some(d => d.kind === driver && drvOpen(d))) driver = 'shaul';
 const me = () => DRIVERS.find(d => d.kind === driver);
 // 29/11 the user: "new cars that open for whoever shares". Shaul's kart can be swapped for a special car;
 // each one opens after a number of shares (one share counts per day, see shareGift).
-// Round 2 (same day, the user: "cars that really look different"): a banana, a dinosaur, a flying saucer and a pirate ship.
-const CARS = [['kart', 'הקארט הצהוב', '🟡', 0], ['banana', 'מכונית הבננה', '🍌', 1], ['dino', 'הדינוזאור', '🦖', 3], ['ufo', 'הצלחת המעופפת', '🛸', 5], ['pirate', 'ספינת הפיראטים', '🏴‍☠️', 8]]
+// Round 2 (same day, the user: "cars that really look different"): a racing car (first a banana, which the user did not like), a dinosaur, a flying saucer and a pirate ship.
+const CARS = [['kart', 'הקארט הצהוב', '🟡', 0], ['f1', 'מכונית המרוץ', '🏎️', 1], ['dino', 'הדינוזאור', '🦖', 3], ['ufo', 'הצלחת המעופפת', '🛸', 5], ['pirate', 'ספינת הפיראטים', '🏴‍☠️', 8]]
   .map(([id, name, emo, need]) => ({ id, name, emo, need }));
 const sharesN = () => +(localStorage.getItem('shaulRace.shares') || 0);
 const carOpen = c => sharesN() >= c.need;
@@ -947,7 +947,8 @@ if (!CARS.some(c => c.id === car && carOpen(c))) car = 'kart';
 const playerKart = () => driver === 'shaul' && car !== 'kart' ? 'car-' + car : driver;
 // The special cars' pictures are cut so that the rear tyres are as far apart as on shaul.png (304 px) and stand on the
 // bottom edge (art-options/cut_car.py). x = where the left tyre starts in the picture, in px.
-const CAR_TYRE_X = { 'car-banana': 12, 'car-dino': 1, 'car-ufo': 22, 'car-pirate': 2 };
+const CAR_TYRE_X = { 'car-f1': 2,   // (the banana car was here first; the user did not like it)
+  'car-dino': 1, 'car-ufo': 22, 'car-pirate': 2 };
 // 28/11: the turbo looks different on every track ("super powers")
 const BOOST = {
   meadow: { name: 'טורבו קשת! 🌈', f: ['#ff4f5e', '#ffe14d'], body: '#4cc3ff', p: ['#ff4f5e', '#ffb13d', '#ffe14d', '#6be675', '#4cc3ff', '#a77bff'] },
@@ -1326,7 +1327,7 @@ for (const t of TRACKS.map(t => t.id)) {
 }
 // 3D kart images (chosen style A). Until they load, the drawn karts are used.
 const KART_IMG = {};
-for (const n of ['shaul', 'fox', 'bunny', 'squirrel', 'cat', 'grandma', 'car-banana', 'car-dino', 'car-ufo', 'car-pirate']) {
+for (const n of ['shaul', 'fox', 'bunny', 'squirrel', 'cat', 'grandma', 'car-f1', 'car-dino', 'car-ufo', 'car-pirate']) {
   const im = new Image();
   im.onload = () => { KART_IMG[n] = im; if (!n.startsWith('car-')) SPR[n] = im; };
   im.src = 'karts/' + n + '.png';
