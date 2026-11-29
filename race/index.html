@@ -122,6 +122,9 @@
   /* 29/11: share + challenge */
   #resChal{font-size:clamp(20px,3.6vw,30px);font-weight:900;color:#8fd6ff;text-shadow:0 3px 0 #14324a}
   .btn.share{background:#6be675;box-shadow:0 5px 0 #2f8f3a}
+  /* 29/11: a small share button on the home screen, next to the cars it opens. Smaller than "go" on purpose. */
+  .btn.shareHome{background:#6be675;box-shadow:0 4px 0 #2f8f3a;font-size:clamp(13px,2vw,17px);padding:7px 12px;border-radius:14px;white-space:nowrap}
+  .btn.shareHome:active{box-shadow:0 1px 0 #2f8f3a}
   #chal{pointer-events:auto;background:rgba(20,17,42,.78);border:3px solid #ffe14d;border-radius:22px;padding:8px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;
         font-weight:900;font-size:clamp(16px,2.8vw,24px);max-width:min(92vw,720px)}
   #chal .x{cursor:pointer;background:none;border:0;color:#fff;font-size:22px;padding:0 4px}
@@ -229,7 +232,7 @@
   <!-- 28/11: who drives? Shaul or one of the friends -->
   <div class="row" id="drivers"><div class="lbl">מי נוהג?</div><div class="row" id="drvRow"></div></div>
   <!-- 29/11: which car? Shaul's special cars open for children who share the game -->
-  <div class="row" id="cars"><div class="lbl">איזו מכונית?</div><div class="row" id="carRow"></div></div>
+  <div class="row" id="cars"><div class="lbl">איזו מכונית?</div><div class="row" id="carRow"></div><button class="btn shareHome" id="homeShare">📤 שתפו</button></div>
   <div class="row" id="modes">
     <div class="pill" id="wallet">🪙 <span id="walletN">0</span> מטבעות</div>
     <div class="row" style="gap:10px"><!-- the two buttons stay together when a phone wraps the row -->
@@ -1908,7 +1911,7 @@ function show(id, on) { document.getElementById(id).classList.toggle('hidden', !
 // The result screen has a "send a challenge" button: a picture card + a link ?t=<track>&c=<coins>. Whoever opens the
 // link sees "a friend collected N coins on <track>, can you beat it?" and plays that track (even if it is still closed
 // for them: one free ride). The first share of the day gives a small coin gift.
-const SITE = 'https://shaulhatzav.co.il/race/', SHARE_GIFT = 30;
+const SITE = 'https://shaulhatzav.co.il/race/';
 let challenge = null, pendingChal = null, chalRace = null, cardBlob = null;
 (function () {
   const q = new URLSearchParams(location.search), ti = TRACKS.findIndex(t => t.id === q.get('t')), c = Math.floor(+q.get('c'));
@@ -1949,15 +1952,12 @@ function makeCard() {
   });
 }
 function shareGift() {
-  // 29/11 the user: "don't limit it to one share a day". Every share counts toward Shaul's special cars;
-  // only the coin gift stays once a day (otherwise tapping the button would mint coins).
-  const day = new Date().toISOString().slice(0, 10), firstToday = localStorage.getItem('shaulRace.shareDay') !== day;
-  if (firstToday) { localStorage.setItem('shaulRace.shareDay', day); localStorage.setItem('shaulRace.coins', coinsTotal() + SHARE_GIFT); }
+  // 29/11 the user: "don't limit it to one share a day". Every share counts toward the special cars.
+  // 29/11 (evening) the user: "no need for the 30-coin gift, they don't notice it". A share now only counts toward the cars.
   const before = sharesN(); localStorage.setItem('shaulRace.shares', before + 1);
   const got = CARS.find(c => c.need > before && c.need <= before + 1);
   if (got) { car = got.id; localStorage.setItem('shaulRace.car', got.id); count('race-car-open-' + got.id); sfx('fanfare'); confetti(40);
     loadCar(); toast('🎉 נפתחה מכונית חדשה: ' + got.emo + ' ' + got.name + '!', 3); }
-  else if (firstToday) { toast('🎁 ' + SHARE_GIFT + ' מטבעות מתנה על השיתוף!'); sfx('star'); }
   else { toast('📤 תודה ששיתפתם!'); sfx('star'); }
   document.getElementById('resShare').textContent = nextCarLine();
 }function doShare() {
@@ -2119,10 +2119,20 @@ function buildCars() {
       if (open) return setCar(c.id);
       initAudio(); sfx('bump'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');
       const miss = c.need - sharesN();
-      toast('🎁 ' + c.name + ': ' + (miss === 1 ? 'עוד שיתוף אחד' : 'עוד ' + miss + ' שיתופים') + ' 📤 (בסוף מרוץ)');
+      toast('🎁 ' + c.name + ': ' + (miss === 1 ? 'עוד שיתוף אחד' : 'עוד ' + miss + ' שיתופים') + ' 📤');
     });
     box.appendChild(b);
   });
+  // the home share button says what sharing gives while a car is still closed
+  document.getElementById('homeShare').textContent = CARS.some(c => !carOpen(c)) ? '📤 שתפו ופתחו מכונית' : '📤 שתפו את המשחק';
+}
+// 29/11: share from the home screen (no race result yet, so a plain invitation and no picture card)
+function homeShare() {
+  count('race-share-home'); initAudio();
+  const text = 'בואו לשחק במרוץ של שאול הצב 🐢🏁 משחק חינמי לילדים, בלי פרסומות', url = SITE;
+  const done = () => { shareGift(); buildMenu(); }, no = () => {};
+  if (navigator.share) return navigator.share({ text, url }).then(done, no);
+  window.open('https://wa.me/?text=' + encodeURIComponent(text + ' ' + url), '_blank', 'noopener'); done();
 }
 function setCar(id) {
   if (id === car) return;
@@ -2270,6 +2280,7 @@ document.getElementById('toMenu1').addEventListener('click', toMenu);
 document.getElementById('toMenu2').addEventListener('click', toMenu);
 document.getElementById('againBtn').addEventListener('click', () => { pendingChal = chalRace; startRace(currentIdx); });
 document.getElementById('shareBtn').addEventListener('click', doShare);
+document.getElementById('homeShare').addEventListener('click', homeShare);
 document.getElementById('chalBtn').addEventListener('click', startChallenge);
 document.getElementById('chalX').addEventListener('click', () => { challenge = null; history.replaceState(null, '', location.pathname); showChallenge(); });
 let goIdx = 0, steerHint = false;
