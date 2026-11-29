@@ -92,11 +92,21 @@
   .card .name{position:absolute;bottom:0;left:0;right:0;background:rgba(20,17,42,.7);font-weight:900;font-size:clamp(16px,2.6vw,22px);
               text-align:center;padding:5px 4px}
   .card .best{position:absolute;top:6px;right:8px;font-weight:900;font-size:15px;background:rgba(20,17,42,.6);border-radius:999px;padding:2px 8px}
-  .card.locked .cover,.card.locked .scene{filter:grayscale(.85) brightness(.55)}
+  /* 29/11, the user: something else instead of padlocks. A closed thing is a wrapped gift with a bar that fills up. */
+  .card.locked .cover,.card.locked .scene{filter:grayscale(.45) brightness(.62)}
+  /* the coins pill is itself the progress bar (fills from the right, --p = percent done), like the pills under the drivers:
+     a separate bar under it ran into two-line track names */
+  .card .lock .need{background:linear-gradient(to left,#2f9a3c var(--p,0%),rgba(20,17,42,.85) var(--p,0%));border:2px solid #fff;text-shadow:0 1px 0 rgba(0,0,0,.7)}
+  /* no filter here: an animated emoji with a drop-shadow filter repainted so heavily that screenshots timed out */
+  .card .lock .pad{animation:giftWob 2.4s ease-in-out infinite}
+  @keyframes giftWob{0%,70%,100%{transform:rotate(0) scale(1)}76%{transform:rotate(-9deg) scale(1.1)}84%{transform:rotate(9deg) scale(1.1)}92%{transform:rotate(-5deg) scale(1.05)}}
+  .card.locked .name{white-space:nowrap;font-size:clamp(13px,2vw,19px)}   /* one line, so a long name does not cover the pill */
+  .card.fresh{animation:freshPop .9s ease-out 2}
+  @keyframes freshPop{0%{transform:scale(1)}40%{transform:scale(1.09);box-shadow:0 0 0 6px #ffe14d,0 0 34px #ffe14d}100%{transform:scale(1)}}
   .card .lock{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:900;
               text-shadow:0 2px 0 rgba(0,0,0,.6);padding-bottom:26px}
   .card .lock .pad{font-size:clamp(30px,5vw,44px);line-height:1}
-  .card .lock .need{font-size:clamp(14px,2.2vw,18px);background:rgba(20,17,42,.65);border-radius:999px;padding:2px 10px}
+  .card .lock .need{font-size:clamp(14px,2.2vw,18px);border-radius:999px;padding:2px 10px}
   .card.shake{animation:shake .4s}
   @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
   #wallet{font-size:clamp(17px,2.6vw,22px)}
@@ -132,8 +142,9 @@
   .drv.emoji{background:#ffb13d;font-size:clamp(28px,5vw,42px);line-height:1;display:flex;align-items:center;justify-content:center}
   .drv.on{border-color:#ffe14d;box-shadow:0 0 0 4px #ffe14d,0 4px 0 rgba(0,0,0,.3);opacity:1;transform:scale(1.12)}
   .drv.lk{opacity:1;border-color:#b9b6d6}
-  .drv.lk::after{content:'🔒';position:absolute;inset:0;border-radius:50%;background:rgba(20,17,42,.72);display:flex;align-items:center;justify-content:center;font-size:clamp(20px,3.4vw,30px)}
-  .drv.lk span{z-index:1;white-space:nowrap;background:#14112a;color:#ffe14d;font-weight:900;font-size:clamp(11px,1.7vw,14px);border-radius:999px;padding:1px 6px;bottom:-11px;filter:none}
+  .drv.lk::after{content:'🎁';position:absolute;inset:0;border-radius:50%;background:rgba(20,17,42,.6);display:flex;align-items:center;justify-content:center;font-size:clamp(22px,3.8vw,34px)}
+  /* the pill under a closed button is itself the progress bar: it fills from the right (--p = percent done) */
+  .drv.lk span{z-index:1;white-space:nowrap;background:linear-gradient(to left,#2f9a3c var(--p,0%),#14112a var(--p,0%));color:#fff;font-weight:900;font-size:clamp(11px,1.7vw,14px);border-radius:999px;padding:1px 7px;bottom:-11px;filter:none;border:1.5px solid #fff;direction:ltr}
   .drv.shake{animation:drvShake .35s}
   @keyframes drvShake{25%{transform:translateX(-5px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
   .drv span{position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);font-size:clamp(16px,2.6vw,22px);line-height:1;filter:drop-shadow(0 2px 0 rgba(0,0,0,.45))}
@@ -1879,8 +1890,8 @@ function showResult() {
     ? (newDrv.every(d => d.fem) ? '🎉 נהגת חדשה נפתחה: ' : '🎉 נהג חדש נפתח: ') + newDrv.map(d => d.emo + ' ' + d.name).join(', ') + '!' + (justUnlocked.length ? '  ·  מסלול חדש: ' + justUnlocked.map(t => t.emo + ' ' + t.name).join(', ') + '!' : '')
     : justUnlocked.length
     ? '🎉 נפתח מסלול חדש: ' + justUnlocked.map(t => t.emo + ' ' + t.name).join(', ') + '!'
-    : newTrophy && nextDrv ? '🔒 עוד ' + (nextDrv.need - cupsN() === 1 ? 'גביע אחד' : (nextDrv.need - cupsN()) + ' גביעים') + ' ונפתח ' + nextDrv.emo + ' ' + nextDrv.name
-    : next ? '🔒 עוד ' + (next.cost - coinsTotal()) + ' מטבעות ונפתח ' + next.emo + ' ' + next.name : '';
+    : newTrophy && nextDrv ? '🎁 עוד ' + (nextDrv.need - cupsN() === 1 ? 'גביע אחד' : (nextDrv.need - cupsN()) + ' גביעים') + ' ונפתח ' + nextDrv.emo + ' ' + nextDrv.name
+    : next ? '🎁 עוד ' + (next.cost - coinsTotal()) + ' מטבעות ונפתח ' + next.emo + ' ' + next.name : '';
   if (justUnlocked.length || newDrv.length) { sfx('fanfare'); confetti(40); }
   // 29/11: the race was a friend's challenge -> who collected more coins
   document.getElementById('resChal').textContent = !chalRace ? ''
@@ -1914,7 +1925,7 @@ function buildDrivers() {
   DRIVERS.forEach(d => {
     const open = drvOpen(d);
     const b = document.createElement('button'); b.className = 'drv' + (d.kind === driver ? ' on' : '') + (open ? '' : ' lk'); b.title = d.name;
-    if (!open) b.innerHTML = '<span>🏆 ' + d.need + '</span>';
+    if (!open) { const have = Math.min(cupsN(), d.need); b.innerHTML = '<span style="--p:' + Math.round(100 * have / d.need) + '%">🏆 ' + have + '/' + d.need + '</span>'; }
     // faces, not backs (user 28/11): faces/<kind>.jpg are cut from the cast picture (art-options/make_faces.py).
     // The cat's face was generated on fal (art-options/face-cat.png), since the cast picture has no cat.
     b.style.backgroundImage = `url(${d.kind === 'shaul' ? 'shaul.png' : 'faces/' + d.kind + '.jpg'})`;
@@ -1927,8 +1938,8 @@ function lockedDriver(d, b) {
   initAudio(); sfx('bump');
   b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');
   const miss = d.need - cupsN();
-  if (easyNow()) return toast(miss > 0 ? '🔒 ' + d.name + ': רק במצב רגיל 🏁, עם ' + d.need + ' גביעים 🏆' : '🔒 ' + d.name + ': רק במצב רגיל 🏁');
-  toast('🔒 ' + d.name + (miss === 1 ? ': צריך עוד גביע אחד 🏆' : ': צריך עוד ' + miss + ' גביעים 🏆'));
+  if (easyNow()) return toast(miss > 0 ? '🎁 ' + d.name + ': רק במצב רגיל 🏁, עם ' + d.need + ' גביעים 🏆' : '🎁 ' + d.name + ': רק במצב רגיל 🏁');
+  toast('🎁 ' + d.name + (miss === 1 ? ': צריך עוד גביע אחד 🏆' : ': צריך עוד ' + miss + ' גביעים 🏆'));
 }
 // 29/11: the row of Shaul's cars (only when Shaul drives). A closed car shows how many shares it needs.
 function buildCars() {
@@ -1938,12 +1949,12 @@ function buildCars() {
     const open = carOpen(c);
     const b = document.createElement('button'); b.className = 'drv car' + (c.id === car ? ' on' : '') + (open ? '' : ' lk'); b.title = c.name;
     b.style.backgroundImage = 'url(karts/' + (c.id === 'kart' ? 'shaul' : 'car-' + c.id) + '.png)';
-    if (!open) b.innerHTML = '<span>📤 ' + c.need + '</span>';
+    if (!open) b.innerHTML = '<span style="--p:' + Math.round(100 * sharesN() / c.need) + '%">📤 ' + sharesN() + '/' + c.need + '</span>';
     b.addEventListener('click', () => {
       if (open) return setCar(c.id);
       initAudio(); sfx('bump'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');
       const miss = c.need - sharesN();
-      toast('🔒 ' + c.name + ': ' + (miss === 1 ? 'עוד שיתוף אחד' : 'עוד ' + miss + ' שיתופים') + ' 📤 (בסוף מרוץ)');
+      toast('🎁 ' + c.name + ': ' + (miss === 1 ? 'עוד שיתוף אחד' : 'עוד ' + miss + ' שיתופים') + ' 📤 (בסוף מרוץ)');
     });
     box.appendChild(b);
   });
@@ -1975,18 +1986,19 @@ function tryStart(i) {
   initAudio(); sfx('bump'); say('locked', true);
   const card = document.querySelectorAll('#tracks .card')[i];
   if (card) { card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); }
-  toast('🔒 צריך עוד ' + (t.cost - coinsTotal()) + ' מטבעות 🪙');
+  toast('🎁 צריך עוד ' + (t.cost - coinsTotal()) + ' מטבעות 🪙');
 }
 function buildMenu() {
   const box = document.getElementById('tracks'); box.innerHTML = '';
   TRACKS.forEach((t, i) => {
     const best = +(localStorage.getItem('shaulRace.best.' + t.id) || 0);
     const open = isOpen(t);
-    const d = document.createElement('div'); d.className = 'card' + (open ? '' : ' locked');
+    const d = document.createElement('div'); d.className = 'card' + (open ? '' : ' locked') + (justUnlocked.includes(t) ? ' fresh' : '');
+    const have = Math.min(coinsTotal(), t.cost || 0);
     // 3D cover picture (covers/<id>.jpg); the drawn card stays underneath in case the picture is missing
     d.innerHTML = `<div class="scene" style="background:${t.card}"></div><div class="road" style="background:${t.roadCss}"></div>
       <div class="emo">${t.emo}</div><img class="cover" src="covers/${t.id}.jpg" alt="" onerror="this.remove()">
-      ${open ? '' : `<div class="lock"><div class="pad">🔒</div><div class="need">🪙 ${t.cost}</div></div>`}
+      ${open ? '' : `<div class="lock"><div class="pad">🎁</div><div class="need" dir="ltr" style="--p:${Math.round(100 * have / t.cost)}%">🪙 ${have}/${t.cost}</div></div>`}
       ${best && open ? `<div class="best">🪙 ${best}</div>` : ''}${trophyOf(t) ? `<div class="medal">${MEDAL[trophyOf(t)]}</div>` : ''}<div class="name">${t.emo} ${t.name}</div>`;
     d.addEventListener('click', () => tryStart(i));
     d.addEventListener('mouseenter', () => { menuSel = i; kOn = false; kRow = 'trk'; markMenuSel(); });
