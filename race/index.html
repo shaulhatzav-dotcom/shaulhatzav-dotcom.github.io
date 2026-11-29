@@ -1772,19 +1772,18 @@ function makeCard() {
   });
 }
 function shareGift() {
-  const day = new Date().toISOString().slice(0, 10);
-  if (localStorage.getItem('shaulRace.shareDay') === day) return;
-  localStorage.setItem('shaulRace.shareDay', day);
-  localStorage.setItem('shaulRace.coins', coinsTotal() + SHARE_GIFT);
-  // one share a day counts toward Shaul's special cars
+  // 29/11 the user: "don't limit it to one share a day". Every share counts toward Shaul's special cars;
+  // only the coin gift stays once a day (otherwise tapping the button would mint coins).
+  const day = new Date().toISOString().slice(0, 10), firstToday = localStorage.getItem('shaulRace.shareDay') !== day;
+  if (firstToday) { localStorage.setItem('shaulRace.shareDay', day); localStorage.setItem('shaulRace.coins', coinsTotal() + SHARE_GIFT); }
   const before = sharesN(); localStorage.setItem('shaulRace.shares', before + 1);
   const got = CARS.find(c => c.need > before && c.need <= before + 1);
   if (got) { car = got.id; localStorage.setItem('shaulRace.car', got.id); count('race-car-open-' + got.id); sfx('fanfare'); confetti(40);
     toast('🎉 נפתחה מכונית חדשה לשאול: ' + got.emo + ' ' + got.name + '!', 3); }
-  else { toast('🎁 ' + SHARE_GIFT + ' מטבעות מתנה על השיתוף!'); sfx('star'); }
+  else if (firstToday) { toast('🎁 ' + SHARE_GIFT + ' מטבעות מתנה על השיתוף!'); sfx('star'); }
+  else { toast('📤 תודה ששיתפתם!'); sfx('star'); }
   document.getElementById('resShare').textContent = nextCarLine();
-}
-function doShare() {
+}function doShare() {
   count('race-share');
   const text = shareText(), url = shareUrl();
   const file = cardBlob && window.File ? new File([cardBlob], 'shaul-race.jpg', { type: 'image/jpeg' }) : null;
