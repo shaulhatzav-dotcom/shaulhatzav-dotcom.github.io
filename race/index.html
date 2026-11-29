@@ -336,8 +336,37 @@ function makeCoin() {
   g.fillStyle = 'rgba(255,255,255,0.75)'; g.beginPath(); g.ellipse(m - 34, m - 36, 14, 8, -0.7, 0, Math.PI * 2); g.fill(); // shine
   return c;
 }
+// 29/11 evening: the giant coin (the gold coin inside a rainbow ring) and the two powers (an icon in a glass ball)
+function makeBigCoin() {
+  const S = 200, c = document.createElement('canvas'); c.width = S; c.height = S;
+  const g = c.getContext('2d'), m = S / 2, cols = ['#ff4f5e', '#ffb13d', '#ffe14d', '#6be675', '#4cc3ff', '#a77bff'];
+  for (let i = 0; i < 12; i++) { g.fillStyle = cols[i % 6]; g.beginPath(); g.moveTo(m, m); g.arc(m, m, m - 2, i * Math.PI / 6, (i + 1) * Math.PI / 6 + 0.02); g.closePath(); g.fill(); }
+  g.fillStyle = '#ffffff'; g.beginPath(); g.arc(m, m, m - 16, 0, Math.PI * 2); g.fill();
+  g.drawImage(makeCoin(), 20, 20, S - 40, S - 40);
+  return c;
+}
+function makePower(kind) {
+  const S = 180, c = document.createElement('canvas'); c.width = S; c.height = S;
+  const g = c.getContext('2d'), m = S / 2; g.lineCap = 'butt'; g.lineJoin = 'round';
+  const gr = g.createRadialGradient(m - 26, m - 30, 10, m, m, m - 4);
+  gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.55, kind === 'magnet' ? '#ffe0ea' : '#d9f1ff'); gr.addColorStop(1, kind === 'magnet' ? '#ff9ab5' : '#7cc8ff');
+  g.fillStyle = gr; g.beginPath(); g.arc(m, m, m - 5, 0, Math.PI * 2); g.fill();
+  g.lineWidth = 7; g.strokeStyle = '#ffffff'; g.stroke(); g.lineWidth = 3; g.strokeStyle = '#1b1b2f'; g.beginPath(); g.arc(m, m, m - 2, 0, Math.PI * 2); g.stroke();
+  if (kind === 'magnet') {   // a red horseshoe magnet with white tips
+    g.lineWidth = 30; g.strokeStyle = '#1b1b2f'; g.beginPath(); g.moveTo(m - 34, m + 44); g.lineTo(m - 34, m - 6); g.arc(m, m - 6, 34, Math.PI, 0); g.lineTo(m + 34, m + 44); g.stroke();
+    g.lineWidth = 22; g.strokeStyle = '#ff3d4f'; g.beginPath(); g.moveTo(m - 34, m + 40); g.lineTo(m - 34, m - 6); g.arc(m, m - 6, 34, Math.PI, 0); g.lineTo(m + 34, m + 40); g.stroke();
+    g.fillStyle = '#ffffff'; g.fillRect(m - 45, m + 22, 22, 18); g.fillRect(m + 23, m + 22, 22, 18);
+  } else {                   // a blue shield with a star
+    g.beginPath(); g.moveTo(m, m - 52); g.lineTo(m + 44, m - 36); g.quadraticCurveTo(m + 46, m + 26, m, m + 54); g.quadraticCurveTo(m - 46, m + 26, m - 44, m - 36); g.closePath();
+    g.fillStyle = '#2f7dff'; g.fill(); g.lineWidth = 7; g.strokeStyle = '#1b1b2f'; g.stroke();
+    g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 11 : 26; g.lineTo(m + Math.cos(a) * r, m - 2 + Math.sin(a) * r); } g.closePath(); g.fillStyle = '#ffe14d'; g.fill();
+  }
+  g.fillStyle = 'rgba(255,255,255,0.8)'; g.beginPath(); g.ellipse(m - 44, m - 50, 16, 9, -0.7, 0, Math.PI * 2); g.fill();
+  return c;
+}
 function buildSprites() {
   SPR.star = makeCoin();   // the collectible is a shiny gold coin (with a star on it)
+  SPR.bigcoin = makeBigCoin(); SPR.magnet = makePower('magnet'); SPR.shield = makePower('shield');
   SPR.tree = vec(16, 15, k => {
     k.rect(6.6, 8.5, 2.8, 6, 0.6, '#8a5a2b');
     k.circle(4.6, 7.4, 3.6, '#3fae49'); k.circle(11.4, 7.4, 3.6, '#3fae49'); k.circle(8, 5, 4.6, '#4cbf4c');
@@ -672,7 +701,7 @@ const TRACKS = [
 
 // sprite world widths (world units)
 const SIZE = { tree2: 1200, pine2: 1100, tree: 1300, flower: 420, flower2: 420, bush: 900, puddle: 640, cone: 300, palm: 1500, umbrella: 900, castle: 520, ball: 380,
-  pine: 1300, snowman: 520, snowpile: 620, cane: 700, lolly: 650, cupcake: 520, gumdrop: 460, star: 330, kart: 430, banana: 400, ramp: 760,
+  pine: 1300, snowman: 520, snowpile: 620, cane: 700, lolly: 650, cupcake: 520, gumdrop: 460, star: 330, kart: 430, banana: 400, ramp: 760, power: 430,
   jtree: 1500, fern: 800, jflower: 700, monkey: 480, log: 560, mud: 640, house: 1100, tower: 1000, light: 700, ttree: 900, blocks: 480, top: 380,
   rocket: 900, robot: 520, crystal: 620, aplant: 450, moonrock: 440, crater: 640,
   dino: 1700, cycad: 1300, volcano: 1900, babydino: 520, egg: 420, boulder: 480,
@@ -680,6 +709,23 @@ const SIZE = { tree2: 1200, pine2: 1100, tree: 1300, flower: 420, flower2: 420, 
   wheel: 1900, carousel: 1300, tent: 1300, balloons: 620, popcorn: 380, barrel: 420,
   cactus: 760, cactus2: 520, camel: 1100, dtent: 1000, drock: 480, tumble: 440,
   cloudp: 1100, rainbow: 1500, balloon: 900, ccastle: 1300, raincloud: 520, cbump: 560 };
+
+// 29/11 evening: what is special on each world's road (see buildTrack). [kind, message, road colours]
+const ZONE_LEN = 44, HUMP_N = 3, HUMP_WL = 40, HUMP_H = 1300, BIG_COIN = 10, MAGNET_T = 7;
+const WORLD = Object.fromEntries(Object.entries({
+  meadow: ['bounce', 'פטריות קופצניות! 🍄', ['#ff8fb3', '#ff76a2']],
+  beach: ['rush', 'גל ענק! 🌊', ['#4cc3ff', '#38adea']],
+  snow: ['slide', 'קרח! מחליקים ⛸️', ['#dcf3ff', '#c2e8ff']],
+  candy: ['slide', 'שוקולד מחליק! 🍫', ['#8a5a3c', '#7b4d31']],
+  jungle: ['rush', "נהר הג'ונגל! 🛶", ['#3fb7a8', '#31a495']],
+  toycity: ['bounce', 'טרמפולינה! 🤸', ['#ffd23a', '#ffbb0a']],
+  space: ['bounce', 'אין כוח משיכה! 🌙', ['#8468ff', '#6f52ee']],
+  dino: ['rush', 'מגלשת לבה! 🌋', ['#ff7a2f', '#f2621b']],
+  ocean: ['rush', 'זרם מים! 🐬', ['#39c0d8', '#2babc3']],
+  funpark: ['bounce', 'מתנפח קופצני! 🎪', ['#ff5fb0', '#f2499e']],
+  desert: ['slide', 'חול חלקלק! 🏜️', ['#ffe2a0', '#f6d186']],
+  clouds: ['bounce', 'ענן קופצני! ☁️', ['#e7dcff', '#d6c6ff']]   // not white: the whole cloud land is white and the road disappeared
+}).map(([id, [kind, name, col]]) => [id, { kind, name, col }]));
 
 let T = null;          // current theme
 let segments = [], trackLength = 0, finishZ = 0, totalStars = 0;
@@ -768,6 +814,7 @@ function buildTrack(theme) {
   // jump ramps (28/11): a pass with its own random numbers. Three coins hang in the air after each ramp; only a jumping
   // kart reaches them.
   const rr = rngFrom(theme.seed + 1000);
+  let rampN = 0;
   for (let m = 150 + Math.floor(rr() * 80); m < finishSeg - 70; m += 300 + Math.floor(rr() * 160)) {
     // The ramp makes its own room (user 28/11: "הרבה פעמים לפני קפיצה ברמפה יש מכשול"; empty stretches of road
     // exist only right after an obstacle, so looking for one put the ramp behind it):
@@ -787,7 +834,13 @@ function buildTrack(theme) {
     if (cut.size) for (let q = at - 18; q <= at + 34; q++) segments[q].items = segments[q].items.filter(it => !(it.type === 'boost' && cut.has(it.g)));
     const l = Math.floor(rr() * 3);
     segments[at].items.push({ type: 'ramp', x: LANES[l] });
-    for (let k = 1; k <= 3; k++) { segments[at + 2 + k * 4].items.push({ type: 'star', x: LANES[l], hi: true }); totalStars++; }
+    // 29/11 evening, the user chose "a giant coin and coin trails": the coins after a ramp hang in an arc that follows the
+    // jump (h = how high, 0..1), and on every third ramp the one at the top is a giant coin worth BIG_COIN.
+    rampN++;
+    for (let k = 1; k <= 5; k++) {
+      const q = at + 1 + k * 3;
+      segments[q].items.push({ type: 'star', x: LANES[l], hi: true, h: Math.sin(Math.PI * (q - at) / 20), big: k === 3 && rampN % 3 === 1 }); totalStars++;
+    }
   }
 
   // 28/11 night, the user: "some tracks are hard to win, there is not enough turbo". The random stream gave some tracks
@@ -808,6 +861,51 @@ function buildTrack(theme) {
     group++;
     for (let k = 0; k < 4; k++) segments[i + k].items.push({ type: 'boost', x: LANES[l], g: group, k });
     lastB = i + 3; i += 3;
+  }
+
+  // ---- 29/11 evening, the user chose four things that make the track itself more interesting ----
+  const hasAny = (a, b, test) => { for (let q = a; q <= b; q++) if (segments[q].items.some(test)) return true; return false; };
+  // (4) something special in every world: one stretch per lap where the whole road changes (WORLD[track]).
+  //     slide = slippery, the kart steers slowly; bounce = the kart hops by itself; rush = everybody drives faster.
+  const Z = WORLD[theme.id], zr = rngFrom(theme.seed + 4000);
+  if (Z) [0.3, 0.74].forEach((fr, zi) => {
+    let z0 = Math.floor(finishSeg * fr + zr() * 80), ok = false;
+    for (let tries = 0; tries < 400 && z0 < finishSeg - 140; tries++, z0++) {
+      if (!hasAny(z0 - 50, z0 + ZONE_LEN + 30, it => it.type === 'ramp') && !hasAny(z0 - 6, z0 + ZONE_LEN + 6, it => it.type === 'boost')) { ok = true; break; }
+    }
+    if (!ok) return;
+    for (let q = z0 - 8; q <= z0 + ZONE_LEN + 24; q++) segments[q].items = segments[q].items.filter(it => {
+      const out = it.type === 'obstacle' || (it.type === 'star' && q >= z0 && q <= z0 + ZONE_LEN);
+      if (out && it.type === 'star') totalStars--;
+      return !out;
+    });
+    for (let q = z0; q < z0 + ZONE_LEN; q++) { segments[q].zone = Z; segments[q].zoneId = zi + 1; }
+    segments[z0].banner = 'start';   // a rainbow gate at the way in
+    // the zone's own coins: a zigzag on the slippery road, a floating wave over the bouncy one, straight rows in the stream
+    const wave = [0, 1, 2, 1];
+    for (let k = 0; k < 9; k++) {
+      const q = z0 + 5 + k * 4, l = Z.kind === 'rush' ? (k < 5 ? 0 : 2) : wave[k % 4];
+      segments[q].items.push({ type: 'star', x: LANES[l], any: Z.kind === 'bounce' }); totalStars++;
+    }
+  });
+  // (2) ups and downs: the tracks already had long gentle hills; three stretches of quick roller-coaster humps are laid on top.
+  const hr = rngFrom(theme.seed + 3000);
+  [0.16, 0.5, 0.86].forEach((fr, hi) => {
+    const a = Math.floor(finishSeg * fr + hr() * 60), len = HUMP_N * HUMP_WL;
+    if (a + len + 2 >= finishSeg - 30) return;
+    for (let i = 0; i < len; i++) {
+      const e = HUMP_H * (1 - Math.cos(2 * Math.PI * (i + 1) / HUMP_WL)) / 2;
+      segments[a + i].p2.world.y += e; segments[a + i + 1].p1.world.y += e; segments[a + i].hump = hi + 1;
+    }
+  });
+  // (1) powers to pick up: a coin magnet and a shield bubble, in turn, each on a clear piece of road
+  const pr = rngFrom(theme.seed + 5000);
+  for (let m = 260 + Math.floor(pr() * 100), k = 0; m < finishSeg - 80; m += 400 + Math.floor(pr() * 140), k++) {
+    let q = m;
+    while (q < finishSeg - 60 && (hasAny(q - 10, q + 10, () => true) || segments[q].zone)) q++;
+    if (q >= finishSeg - 60) break;
+    segments[q].items.push({ type: 'power', kind: k % 2 ? 'shield' : 'magnet', x: LANES[Math.floor(pr() * 3)] });
+    m = Math.max(m, q);
   }
   // five real opponents on a starting grid in front of the player. Each has its own pace; the fastest ones are
   // about as fast as the player, so winning needs turbo pads and dodging obstacles. Harder tracks = faster friends.
@@ -932,6 +1030,8 @@ let particles = [];
 // 28/11: jump (ramp) and spin (banana peel)
 const JUMP = 0.85, SPIN = 0.9;
 let jumpT = 0, spinT = 0, lastRamp = null;
+// 29/11 evening: the coin magnet (seconds left), the shield bubble, and which zone / humps the kart is on (for the message)
+let magnetT = 0, shieldOn = false, lastZone = 0, lastHump = 0;
 // 28/11: who drives. Shaul is the default; the friends' karts were already drawn.
 const DRIVERS = [['shaul', 'שאול', '🐢', 0], ['fox', 'השועל', '🦊', 0], ['bunny', 'הארנבת', '🐰', 1], ['cat', 'החתול', '🐱', 0],
   ['squirrel', 'הסנאי', '🐿️', 0], ['grandma', 'סבתא', '👵', 1]].map(([kind, name, emo, fem]) => ({ kind, name, emo, fem }));
@@ -981,6 +1081,7 @@ const BOOST = {
 function resetRace() {
   position = 0; speed = 0; lane = 1; playerX = 0; camX = 0; starN = 0; place = friends.length + 1;
   bumpT = 0; boostT = 0; boostGroup = -1; finishT = 0; particles = []; jumpT = 0; spinT = 0; lastRamp = null;
+  magnetT = 0; shieldOn = false; lastZone = 0; lastHump = 0;
   layers.forEach(l => l.off = 0);
   document.getElementById('starN').textContent = '0';
   document.getElementById('placeN').textContent = place;
@@ -1022,7 +1123,7 @@ function drawSegment(seg) {
       poly(x1 + w1 * a, y1, x1 + w1 * b, y1, x2 + w2 * b, y2, x2 + w2 * a, y2, (c + seg.index) % 2 ? '#ffffff' : '#222233');
     }
   } else {
-    poly(x1 - w1, y1, x1 + w1, y1, x2 + w2, y2, x2 - w2, y2, T.road[L]);
+    poly(x1 - w1, y1, x1 + w1, y1, x2 + w2, y2, x2 - w2, y2, seg.zone ? seg.zone.col[L] : T.road[L]);
     // solid white edge lines, like in the cover pictures
     for (const d of [-0.94, 0.94]) {
       const e1 = Math.max(0.6, w1 / 45), e2 = Math.max(0.6, w2 / 45);
@@ -1108,6 +1209,7 @@ function render() {
   for (const f of friends) findSeg(f.z).cars.push(f);
 
   // sprites far to near
+  const pN = (pSeg.index - base.index + segments.length) % segments.length;   // how many segments ahead of the camera the kart is
   for (let n = DRAW - 1; n > 0; n--) {
     const seg = segments[(base.index + n) % segments.length];
     if (seg.p1.camera.z <= DEPTH) continue;
@@ -1117,8 +1219,15 @@ function render() {
     for (const it of seg.items) {
       if (it.done || it.type === 'boost') continue;
       if (it.type === 'star') {
-        drawSprite(SPR.star, SIZE.star, s, X + s * it.x * ROAD * W / 2, Y, seg.clip,
-          { sx: 0.35 + 0.65 * Math.abs(Math.cos(tGlobal * 3 + seg.index)), dy: (it.hi ? -2.5 : -0.6) - 0.15 * Math.sin(tGlobal * 5 + seg.index) });
+        // how high it hangs (in coin heights): on the road, in the jump's arc after a ramp, floating over a bouncy zone
+        let up = it.hi ? 0.6 + 2.2 * (it.h ?? 0.86) : it.any ? 1.5 : 0.6, ix = it.x;
+        // the magnet pulls the coins ahead towards the kart, from every lane and from the air
+        if (magnetT > 0) { const d = n - pN; if (d >= 0 && d < 12) { const t = d / 12; ix = lerp(playerX, it.x, t); up = lerp(0.6, up, t); } }
+        const big = it.big ? 1.9 : 1;
+        drawSprite(it.big ? SPR.bigcoin : SPR.star, SIZE.star * big, s, X + s * ix * ROAD * W / 2, Y, seg.clip,
+          { sx: 0.35 + 0.65 * Math.abs(Math.cos(tGlobal * 3 + seg.index)), dy: (-up - 0.15 * Math.sin(tGlobal * 5 + seg.index)) / big });
+      } else if (it.type === 'power') {
+        drawSprite(SPR[it.kind], SIZE.power, s, X + s * it.x * ROAD * W / 2, Y, seg.clip, { dy: -0.25 - 0.1 * Math.sin(tGlobal * 4 + seg.index) });
       } else if (it.type === 'ramp') {
         drawSprite(SPR.ramp, SIZE.ramp, s, X + s * it.x * ROAD * W / 2, Y, seg.clip);
       } else {
@@ -1202,6 +1311,22 @@ function drawPlayer() {
   } else if (driver === 'shaul') drawShaulKart(hctx, tGlobal, moving);
   else { const c = SPR[driver], dw = 112, dh = dw * c.height / c.width; hctx.drawImage(c, -dw / 2, -dh, dw, dh); }
   if (boostT > 0 && state !== 'demo') drawBooster(hctx);
+  // 29/11 evening: the powers show on the kart. The shield is a glass bubble around it; the magnet floats over it and
+  // blinks in its last second and a half.
+  if (shieldOn) {
+    const r = 82 + 3 * Math.sin(tGlobal * 6);
+    hctx.beginPath(); hctx.arc(0, -80, r, 0, Math.PI * 2);
+    hctx.fillStyle = 'rgba(124,200,255,0.16)'; hctx.fill(); hctx.lineWidth = 5; hctx.strokeStyle = 'rgba(255,255,255,0.85)'; hctx.stroke();
+    hctx.lineWidth = 2.5; hctx.strokeStyle = 'rgba(76,195,255,0.9)'; hctx.beginPath(); hctx.arc(0, -80, r - 5, 0, Math.PI * 2); hctx.stroke();
+    hctx.fillStyle = 'rgba(255,255,255,0.7)'; hctx.beginPath(); hctx.ellipse(-42, -130, 15, 7, -0.7, 0, Math.PI * 2); hctx.fill();
+  }
+  if (magnetT > 0 && (magnetT > 1.5 || Math.floor(tGlobal * 8) % 2)) {
+    const y = -222 - 5 * Math.sin(tGlobal * 5);
+    hctx.drawImage(SPR.magnet, -24, y, 48, 48);
+    hctx.strokeStyle = 'rgba(255,61,79,0.8)'; hctx.lineWidth = 3.5;
+    for (let i = 0; i < 2; i++) { const rr = 34 + ((tGlobal * 60 + i * 22) % 44); hctx.globalAlpha = 1 - (rr - 34) / 44; hctx.beginPath(); hctx.arc(0, y + 24, rr, Math.PI * 0.15, Math.PI * 0.85); hctx.stroke(); }
+    hctx.globalAlpha = 1;
+  }
 }
 // Turbo "super power": two little rockets on the back of the kart with a flickering flame.
 // In the candy land they are ice-cream cones. Colours come from BOOST[track].
@@ -1532,6 +1657,9 @@ const SFX = {
   go() { tone(1320, AC.currentTime, 0.45, 'square', 0.5); },
   boing() { const t = AC.currentTime; tone(150, t, 0.2, 'sine', 1, sfxGain, 560); tone(560, t + 0.18, 0.28, 'sine', 0.8, sfxGain, 170); tone(260, t + 0.44, 0.3, 'triangle', 0.5, sfxGain, 760); },
   jump() { const t = AC.currentTime; tone(280, t, 0.38, 'triangle', 0.7, sfxGain, 1150); tone(1150, t + 0.5, 0.25, 'triangle', 0.4, sfxGain, 420); },
+  power() { const t = AC.currentTime; [659, 880, 1175, 1760].forEach((f, i) => tone(f, t + i * 0.06, 0.14, 'triangle', 0.55)); },
+  pop() { const t = AC.currentTime; tone(900, t, 0.14, 'sine', 0.9, sfxGain, 180); tone(1400, t + 0.1, 0.1, 'triangle', 0.4); },
+  zone() { const t = AC.currentTime; tone(440, t, 0.3, 'triangle', 0.5, sfxGain, 1320); tone(660, t + 0.12, 0.3, 'triangle', 0.35, sfxGain, 1760); },
   fanfare() { const t = AC.currentTime; [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, t + i * 0.13, i === 5 ? 0.6 : 0.12, 'square', 0.45)); }
 };
 function sfx(name) { if (AC && !muted) SFX[name](); }
@@ -1585,12 +1713,22 @@ function update(dt) {
     if (boostT > 0) target *= 1.45;
     if (bumpT > 0) target *= 0.35 + 0.65 * (1 - bumpT / 1.3);
     if (state === 'finish') target = 0;
+    const prevSeg = findSeg(position + PLAYERZ);
+    // 29/11 evening: the world's special stretch of road, the roller-coaster humps and the magnet's clock
+    const zone = state === 'finish' ? null : prevSeg.zone, zid = zone ? prevSeg.zoneId : 0;
+    if (state === 'race') {
+      if (zid && zid !== lastZone) { toast(zone.name); sfx('zone'); }
+      if (prevSeg.hump && prevSeg.hump !== lastHump) toast('רכבת הרים! 🎢');
+      if (magnetT > 0) magnetT -= dt;
+    }
+    lastZone = zid; lastHump = prevSeg.hump || 0;
+    if (zone && zone.kind === 'rush') { target *= 1.25; if (state === 'race' && Math.random() < 30 * dt) boostTrail(); }
+    if (zone && zone.kind === 'bounce' && jumpT <= 0 && state !== 'demo') { jumpT = JUMP; sfx('jump'); }
     const acc = state === 'finish' ? 1.5 : (speed < target ? 1.6 : 3);
     speed += (target - speed) * Math.min(1, dt * acc);
-    const prevSeg = findSeg(position + PLAYERZ);
     position += speed * dt;
     if (position >= trackLength) position -= trackLength;
-    playerX += (LANES[lane] - playerX) * Math.min(1, dt * 9);
+    playerX += (LANES[lane] - playerX) * Math.min(1, dt * (zone && zone.kind === 'slide' ? 2.2 : 9));
     camX = playerX * ROAD * 0.55;
     const curve = prevSeg.curve;
     for (const l of layers) l.off += l.speed * curve * (speed * dt) / SEG;
@@ -1615,7 +1753,15 @@ function collisions() {
   for (let s = idx - 1; s <= idx + 1; s++) {
     const seg = segments[(s + segments.length) % segments.length];
     for (const it of seg.items) {
-      if (it.done || Math.abs(it.x - playerX) > 0.32) continue;
+      const pull = magnetT > 0 && it.type === 'star';   // the magnet takes coins from every lane and from the air
+      if (it.done || (!pull && Math.abs(it.x - playerX) > 0.32)) continue;
+      if (it.type === 'power') {
+        if (air) continue;
+        it.done = true; sfx('power');
+        burst(ps.x, ps.y - ps.h * 0.6, 18, it.kind === 'magnet' ? ['#ff3d4f', '#ffffff', '#ffe14d'] : ['#4cc3ff', '#ffffff', '#2f7dff'], { v: 80, up: 40, life: 0.7 });
+        if (it.kind === 'magnet') { magnetT = MAGNET_T; toast('מגנט מטבעות! 🧲'); } else { shieldOn = true; toast('בועת מגן! 🛡️'); }
+        continue;
+      }
       if (it.type === 'ramp') {
         if (!air && it !== lastRamp) {
           lastRamp = it; jumpT = JUMP; sfx('jump'); toast('הופ! קפיצה! 🤸');
@@ -1623,17 +1769,23 @@ function collisions() {
         }
         continue;
       }
-      if (it.type === 'star' ? !!it.hi !== air : air) continue;   // high coins only in the air, everything else only on the road
-      if (it.type === 'obstacle' && it.kind === 'banana') {
+      // high coins only in the air, everything else only on the road (the magnet and a bouncy zone's coins: always)
+      if (!pull && !it.any && (it.type === 'star' ? !!it.hi !== air : air)) continue;
+      if (it.type === 'obstacle' && shieldOn) {   // the shield bubble takes one hit and pops
+        it.done = true; shieldOn = false; sfx('pop'); toast('המגן עצר את המכה! 🛡️');
+        burst(ps.x, ps.y - ps.h * 0.5, 22, ['#4cc3ff', '#ffffff', '#bfe6ff'], { v: 110, up: 40, life: 0.6 });
+      } else if (it.type === 'obstacle' && it.kind === 'banana') {
         it.done = true; bumpT = 1.1; spinT = SPIN; sfx('boing');
         burst(ps.x, ps.y - ps.h * 0.3, 16, ['#ffe14d', '#fff6b0', '#ffffff'], { v: 90, up: 70, life: 0.7 });
         toast('אוי, בננה! 🍌'); say('oops', false, 4);
       } else if (it.type === 'star') {
-        it.done = true; starN++; sfx('star');
+        const before = starN;
+        it.done = true; starN += it.big ? BIG_COIN : 1; sfx(it.big ? 'power' : 'star');
         const el = document.getElementById('stars'); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
         document.getElementById('starN').textContent = starN;
         burst(ps.x, ps.y - ps.h * 0.8, 12, ['#ffe14d', '#ffffff', '#ffb13d'], { v: 70, up: 30, life: 0.6 });
-        if (starN % 10 === 0) { const w = Math.floor(starN / 10) % 3; toast(['וואו! 🪙', 'כל הכבוד! 🪙', 'אלוף! 🪙'][w]); say('coin' + (w + 1)); }
+        if (it.big) { toast('מטבע ענק! +' + BIG_COIN + ' 🌈'); burst(ps.x, ps.y - ps.h * 0.8, 20, ['#ff4f5e', '#ffe14d', '#6be675', '#4cc3ff', '#a77bff'], { v: 100, up: 50, life: 0.8 }); }
+        else if (Math.floor(starN / 10) > Math.floor(before / 10)) { const w = Math.floor(starN / 10) % 3; toast(['וואו! 🪙', 'כל הכבוד! 🪙', 'אלוף! 🪙'][w]); say('coin' + (w + 1)); }
       } else if (it.type === 'obstacle') {
         it.done = true; bumpT = 1.3; sfx('bump');
         const col = { puddle: ['#4aa3ff', '#bfe6ff', '#ffffff'], snowpile: ['#ffffff', '#cfe8ff'], gumdrop: ['#5be37a', '#ffffff'] }[it.kind] || ['#ffb13d', '#ffffff', '#ff4f5e'];
@@ -1688,6 +1840,10 @@ function updateFriends(dt) {
     if (f.bumpT > 0) { f.bumpT -= dt; target *= 0.35 + 0.65 * (1 - Math.max(0, f.bumpT) / 1.3); }
     if (f.boostT > 0) { f.boostT -= dt; target *= 1.3; }
     if (f.jumpT > 0) f.jumpT -= dt;
+    // the world's special road works on the friends too: the stream speeds them up, the bouncy road makes them hop
+    const fz = state === 'race' ? findSeg(f.z).zone : null;
+    if (fz && fz.kind === 'rush') target *= 1.25;
+    if (fz && fz.kind === 'bounce' && f.jumpT <= 0) f.jumpT = JUMP;
     if (f.spinT > 0) f.spinT -= dt;
     if (state !== 'demo' && f.z > finishZ + PLAYERZ + 1800) target = 0;   // parked after the finish line (not in the menu demo, which runs on and on)
     f.speed += (target - f.speed) * Math.min(1, dt * (f.speed < target ? 1.6 : 3));
