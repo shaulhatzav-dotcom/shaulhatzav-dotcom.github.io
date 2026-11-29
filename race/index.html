@@ -23,13 +23,17 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <!-- 29/11: Samsung Internet in dark mode put its own colour filter on the game (dim, "switched off" colours, the user saw it).
      This says the page has one fixed look and asks browsers not to darken it. Not confirmed on every Samsung version. -->
-<meta name="color-scheme" content="only light">
+<!-- 29/11 (2): "only light" was ignored on the user's phone. Second try: say the page HAS its own dark look ("light dark" plus a
+     prefers-color-scheme rule below), which is what Samsung's notes say makes its filter step aside. The game sets every colour itself. -->
+<meta name="color-scheme" content="light dark">
 <title>המרוץ של שאול הצב | משחק מירוץ חינמי לילדים</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
-  :root{color-scheme:only light}
+  :root{color-scheme:light dark}
+  button{color:#000}   /* "light dark" would turn the default button text white in dark mode; keep it as it was */
+  @media (prefers-color-scheme: dark){ html,body{background:#14112a;color:#fff} }   /* the same colours: only there so the page "has" a dark theme */
   html,body{margin:0;height:100%;overflow:hidden;background:#14112a;font-family:Rubik,system-ui,sans-serif;touch-action:none;color:#fff}
   #game{position:fixed;inset:0;width:100%;height:100%;display:block}
   .hidden{display:none!important}
